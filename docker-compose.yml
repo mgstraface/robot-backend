@@ -51,7 +51,7 @@ services:
     profiles: ["voz"]
     environment:
       WHISPER__INFERENCE_DEVICE: cpu
-      # minutos que el modelo queda cargado sin usarse (si se descarga, la primera frase tarda mucho en volver a cargarlo)
+      # segundos que el modelo queda cargado sin usarse (si se descarga, la primera frase tarda mucho en volver a cargarlo)
       WHISPER__TTL: ${WHISPER_TTL:-300}
     volumes:
       - robot-voz-models:/home/ubuntu/.cache/huggingface/hub
