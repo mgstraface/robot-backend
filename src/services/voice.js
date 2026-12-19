@@ -104,9 +104,11 @@ export async function transcribe(pcm, sampleRate = config.voice.inputSampleRate)
   form.append('language', config.voice.language);
 
   const { url, headers } = endpoint('/audio/transcriptions');
+  const t0 = Date.now();
   const res = await fetch(url, { method: 'POST', headers, body: form });
   if (!res.ok) throw new Error(`Transcripción falló (${res.status}): ${await res.text()}`);
   const data = await res.json();
+  console.log(`[voz] transcripción de ${(pcm.length / 2 / sampleRate).toFixed(1)} s de audio en ${Date.now() - t0} ms (${config.voice.sttModel})`);
   return String(data.text || '').trim();
 }
 
