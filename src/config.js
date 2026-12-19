@@ -28,6 +28,7 @@ export const config = {
     // Haiku es el más rápido: para una mascota que habla, la latencia importa más que la profundidad.
     model: process.env.CLAUDE_MODEL || 'claude-haiku-5-5',
     maxTokens: Number(process.env.CLAUDE_MAX_TOKENS || 500),
+    thinking: process.env.CLAUDE_THINKING || 'off',
     historyLimit: Number(process.env.HISTORY_LIMIT || 12),
   },
 

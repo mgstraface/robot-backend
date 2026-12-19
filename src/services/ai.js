@@ -84,12 +84,35 @@ export function buildHistory(messages) {
   return out;
 }
 
+
+// Este modelo "piensa" antes de contestar y eso suma segundos y gasta los tokens: para charlar con el robot lo apagamos.
+// Si la API no acepta el parámetro, se reintenta sin él y se acuerda (CLAUDE_THINKING=on lo deja como viene de fábrica).
+let thinkingRejected = false;
+function sendThinking() {
+  return config.ai.thinking !== 'on' && !thinkingRejected;
+}
+async function createMessage(params) {
+  if (!sendThinking()) return getClient().messages.create(params);
+  try {
+    return await getClient().messages.create({ ...params, thinking: { type: 'disabled' } });
+  } catch (e) {
+    if (e?.status === 400 && /thinking/i.test(String(e.message))) {
+      console.error('[ia] la API no acepta thinking=disabled, sigo sin ese parámetro:', e.message.slice(0, 160));
+      thinkingRejected = true;
+      return getClient().messages.create(params);
+    }
+    throw e;
+  }
+}
+
 /** Llama al modelo con el historial + el mensaje nuevo. Separado para poder reemplazarlo en tests. */
 export async function callModel({ system, messages, maxTokens }) {
   const base = maxTokens || config.ai.maxTokens;
   // Si vuelve vacío (p. ej. se gastaron los tokens antes de escribir texto), se reintenta una vez con más margen
   for (const limit of [base, base * 3]) {
-    const response = await getClient().messages.create({ model: config.ai.model, max_tokens: limit, system, messages });
+    const t0 = Date.now();
+    const response = await createMessage({ model: config.ai.model, max_tokens: limit, system, messages });
+    console.log(`[ia] respuesta en ${Date.now() - t0} ms (${response.usage?.output_tokens ?? '?'} tokens, razonamiento ${sendThinking() ? 'apagado' : 'por defecto'})`);
     const text = response.content
       .filter((block) => block.type === 'text')
       .map((block) => block.text)

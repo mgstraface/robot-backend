@@ -104,7 +104,9 @@ export function setEmotion(deviceId, emotion) {
  * movimiento, el texto y la voz arrancan al mismo tiempo.
  */
 async function deliverReply(ws, reply, audio, firmware) {
+  const tc = Date.now();
   const a = audio ? await audioForDevice(audio, firmware) : null;
+  if (audio) console.log(`[voz] conversión de audio en ${Date.now() - tc} ms`);
   if (!a) return send(ws, reply);
   const { format, data, sampleRate, samples } = a;
   const t0 = Date.now();
@@ -158,7 +160,9 @@ async function respond(deviceId, device, userText, source) {
     send(ws, { type: 'emotion', emotion: 'pensando' });
     const { text, emotion, gesture } = await chat({ deviceId, text: userText, source });
     logEvent(deviceId, 'reply', { text, emotion, gesture });
+    const tt = Date.now();
     const audio = ttsEnabled() ? await synthesizeAudio(text).catch((e) => (console.error('[voz]', e.message), null)) : null;
+    if (audio) console.log(`[voz] síntesis en ${Date.now() - tt} ms`);
     await deliverReply(ws, { type: 'reply', text, emotion, ...(gesture ? { gesture } : {}) }, audio, device.firmware);
   } finally {
     device.busy = false;
